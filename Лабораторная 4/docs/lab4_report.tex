@@ -1,0 +1,308 @@
+% !TeX program = xelatex
+\documentclass[a4paper,12pt]{article}
+\newcommand{\LabSubject}{Системы искусственного интеллекта}
+\newcommand{\LabWorkType}{ЛАБОРАТОРНАЯ РАБОТА}
+\newcommand{\LabNumber}{4}
+\newcommand{\LabTopic}{Решающие деревья, случайный лес и градиентный бустинг}
+\newcommand{\LabAuthor}{Михайлов Петр Сергеевич}
+\newcommand{\LabGroup}{P3311}
+\newcommand{\LabTeacher}{Королёва Юлия Александровна}
+\newcommand{\LabYear}{2026}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T2A]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage[russian]{babel}
+\else
+  \usepackage{fontspec}
+  \usepackage{polyglossia}
+  \setdefaultlanguage{russian}
+  \setotherlanguage{english}
+  \IfFontExistsTF{Times New Roman}{%
+    \setmainfont{Times New Roman}\newfontfamily\cyrillicfont{Times New Roman}}{%
+    \IfFontExistsTF{NimbusRoman-Regular.otf}{%
+      \setmainfont{NimbusRoman}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+      \newfontfamily\cyrillicfont{NimbusRoman}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+    }{\setmainfont{DejaVu Serif}\newfontfamily\cyrillicfont{DejaVu Serif}}}
+  \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}\newfontfamily\cyrillicfontsf{DejaVu Sans}}{%
+    \IfFontExistsTF{NimbusSans-Regular.otf}{%
+      \setsansfont{NimbusSans}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+      \newfontfamily\cyrillicfontsf{NimbusSans}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+    }{\setsansfont{Arial}\newfontfamily\cyrillicfontsf{Arial}}}
+  \IfFontExistsTF{DejaVu Sans Mono}{\setmonofont{DejaVu Sans Mono}\newfontfamily\cyrillicfonttt{DejaVu Sans Mono}}{\setmonofont{Consolas}\newfontfamily\cyrillicfonttt{Consolas}}
+\fi
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx,geometry,listings,xcolor,hyperref,float,booktabs}
+\usepackage{longtable,array,tabularx,caption}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{arrows.meta,fit,positioning}
+\pgfplotsset{compat=1.18}
+\geometry{left=2cm,right=1.5cm,top=2cm,bottom=2cm}
+\hypersetup{unicode=true,colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue!60!black,
+ pdftitle={\LabWorkType\space №\LabNumber. \LabTopic},pdfauthor={\LabAuthor}}
+\captionsetup{font=small,labelsep=period}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{.2em}
+\linespread{1.05}
+\raggedbottom
+\setcounter{tocdepth}{2}
+\setlength{\emergencystretch}{2em}
+\tolerance=3000
+\lstdefinestyle{mypython}{language=Python,basicstyle=\ttfamily\scriptsize,
+ keywordstyle=\color{blue!65!black}\bfseries,stringstyle=\color{red!65!black},
+ commentstyle=\color{green!35!black},numbers=left,numberstyle=\tiny\color{gray},
+ stepnumber=1,numbersep=7pt,showstringspaces=false,tabsize=4,frame=single,
+ breaklines=true,breakatwhitespace=false,columns=fullflexible,keepspaces=true,
+ xleftmargin=14pt,framexleftmargin=10pt,backgroundcolor=\color{gray!3}}
+\lstset{style=mypython}
+
+\begin{document}
+\begin{titlepage}
+\centering
+{\fontsize{11}{13}\selectfont\textbf{Министерство науки и высшего образования Российской Федерации}}\\
+{\fontsize{7}{10}\selectfont ФЕДЕРАЛЬНОЕ ГОСУДАРСТВЕННОЕ АВТОНОМНОЕ ОБРАЗОВАТЕЛЬНОЕ УЧРЕЖДЕНИЕ ВЫСШЕГО ОБРАЗОВАНИЯ}\\
+\vspace{.2cm}
+{\fontsize{14}{17}\selectfont\textbf{«НАЦИОНАЛЬНЫЙ ИССЛЕДОВАТЕЛЬСКИЙ УНИВЕРСИТЕТ ИТМО»}}
+\vspace{1cm}
+
+{\fontsize{12}{14}\selectfont\textbf{Факультет программной инженерии и компьютерной техники}}
+\vspace{1cm}
+
+{\fontsize{12}{14}\selectfont\textbf{Дисциплина: \LabSubject}}
+\vspace*{\fill}
+
+{\fontsize{18}{22}\selectfont\textbf{\LabWorkType\ №\LabNumber}}\\
+\vspace{.5cm}
+{\fontsize{14}{17}\selectfont\textbf{по теме: «\LabTopic»}}
+\vspace{1.5cm}
+
+\vspace{1.5cm}
+\begin{flushright}
+\fontsize{12}{14}\selectfont
+Выполнил:\\
+\LabAuthor\\
+Группа: \LabGroup\\[1em]
+Преподаватель:\\
+\LabTeacher
+\end{flushright}
+\vfill
+{\fontsize{12}{14}\selectfont Санкт-Петербург, \LabYear}
+\end{titlepage}
+\setcounter{page}{2}
+{\small\setlength{\parskip}{0pt}\tableofcontents}
+\newpage
+
+\newcommand{\labsection}[1]{%
+  \section*{#1}\addcontentsline{toc}{section}{#1}}
+\newcommand{\labexperiment}[1]{%
+  \subsection*{#1}\addcontentsline{toc}{subsection}{#1}}
+\newcommand{\labplot}[4]{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=#1]{figures/#2.pdf}
+    \caption{#3}\label{#4}
+  \end{figure}}
+
+\labsection{Цель работы}
+
+Реализовать решающие деревья для классификации и регрессии, случайный лес и градиентный бустинг. Исследовать влияние глубины, масштабирования, числа деревьев и шага бустинга на качество. Модели, разбиения и метрики реализованы с тензорными вычислениями в PyTorch.
+
+\labsection{Данные и протокол оценки}
+
+Для классификации используется \texttt{winequality-white.csv}. Строка описывает образец белого вина, 11 признаков представляют результаты физико-химического анализа. Цель \texttt{quality} — класс сенсорной оценки от 3 до 9. Источник — P.~Cortez и соавторы, \href{https://doi.org/10.24432/C56S3T}{Wine Quality (UCI, 2009, CC BY 4.0)}. Для регрессии используется \texttt{Concrete\_Data.xls}. Семь столбцов задают количества компонентов смеси в кг/м$^3$, восьмой — возраст образца в днях. Измеренная прочность на сжатие задана в МПа. Источник — I.-C.~Yeh, \href{https://doi.org/10.24432/C5PK67}{Concrete Compressive Strength, UCI, 1998, CC BY 4.0}.
+
+\begin{table}[H]
+\centering
+\caption{Объём данных и фактические размеры выборок}
+\label{tab:splits}
+\begin{tabular}{lrrrrr}
+\toprule
+Данные & Исходно & После очистки & Train & Validation & Test\\
+\midrule
+Белое вино & 4\,898 & 3\,961 & 2\,374 & 790 & 797\\
+Бетон & 1\,030 & 1\,005 & 602 & 202 & 201\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+В обоих файлах нет пропусков. Удалены 937 полных повторов у вина и 25 у бетона. Для вина сохранялись доли классов при разбиении 60/20/20. Например, пять объектов класса 9 распределены как 3/1/1. Для бетона одинаковые векторы признаков объединены в группы до разбиения. Девять сочетаний состава и возраста имеют по два различных измерения прочности. Оба измерения оставлены в одной выборке. Во всех случайных операциях используется \texttt{seed=1107}.
+
+Для настройки используются только train и validation. Основная метрика классификации — Macro F1, среднее арифметическое $F1_k$ по семи классам. Для класса $k$ вычисляется $F1_k=2TP_k/(2TP_k+FP_k+FN_k)$, при нулевом знаменателе используется 0. Accuracy равна доле правильных ответов. Macro F1 придаёт редким классам такой же вес, как частым, поэтому для них важен размер выборки. В регрессии настройки выбираются по RMSE. Итоговые модели оцениваются на test с зафиксированными настройками.
+
+\clearpage
+\labsection{ЧАСТЬ 1. DECISION TREE — CLASSIFICATION}
+
+Классификатор перебирает границы между соседними различными значениями каждого признака. Для кандидата \((j,t)\) слева остаются объекты с \(x_j\le t\). Лучший порог максимизирует выигрыш
+\begin{equation}
+  \Delta I = I(P) - \frac{n_L I(L)+n_R I(R)}{n_P},
+  \label{eq:gain}
+\end{equation}
+где \(P\) — родительский узел, \(L,R\) — дети, \(n_P,n_L,n_R\) — размеры групп. Для доли \(p_k\) класса \(k\) критерии имеют вид \(G=1-\sum_k p_k^2\) и \(H=-\sum_k p_k\log_2 p_k\), где \(0\log_2 0=0\). Глубину и размеры узлов ограничивают \texttt{max\_depth}, \texttt{min\_samples\_split} и \texttt{min\_samples\_leaf}. Без положительного выигрыша построение ветви прекращается. Лист хранит доли классов для \texttt{predict\_proba}, а \texttt{predict} выдаёт класс с наибольшей долей.
+
+\labexperiment{ЭКСПЕРИМЕНТ 1. ПЕРЕОБУЧЕНИЕ ДЕРЕВА}
+
+Для глубин 1, 2, 3, 4, 6, 8, 12, 16 и 24 использовались настройки \texttt{min\_samples\_split=2} и \texttt{min\_samples\_leaf=1}. Результаты для обоих критериев приведены на рис.~\ref{fig:depth}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.78\textwidth]{figures/tree_depth.pdf}\par
+  \smallskip
+  \includegraphics[width=\textwidth]{figures/tree_depth_validation.pdf}
+  \caption{Качество дерева в зависимости от глубины. Сверху — train и validation, снизу — validation с увеличением Macro F1 для Entropy.}
+  \label{fig:depth}
+\end{figure}
+
+На глубинах 1–2 модель недообучается. В диапазоне 3–8 качество на validation выше, чем у мелких деревьев. От глубины 12 разрыв между выборками растёт. При глубине 24 Macro F1 на train равен 1,000, на validation у Entropy — 0,232. Это признаки переобучения.
+
+Нижний график убирает пунктирные кривые, чтобы различить близкие значения. У Entropy validation Macro F1 при глубинах 6 и 8 равен 0,23929 и 0,23936. По максимуму выбраны Entropy и глубина 8. У Gini максимум тоже на глубине 8 и равен 0,22420.
+
+\clearpage
+\labexperiment{ЭКСПЕРИМЕНТ 2. НУЖЕН ЛИ ДЕРЕВУ SCALING?}
+
+В train и validation значения \texttt{alcohol} умножены на 100. Дерево повторно обучено с критерием Entropy и глубиной 8. На обоих наборах совпали все прогнозы и доли классов в листьях. На validation сохранились Accuracy 0,497 и Macro F1 0,239. При \(a>0\) из \(x_j\le t\) следует \(ax_j+b\le at+b\), и обратное тоже верно. Упорядочение объектов и разбиения, доступные поиску порога, сохраняются при положительном линейном преобразовании.
+
+\labexperiment{ЭКСПЕРИМЕНТ 3. ГЕОМЕТРИЯ ДЕРЕВА}
+
+Для визуализации обучено отдельное дерево с Gini и глубиной 4 на признаках \texttt{alcohol} и \texttt{volatile acidity}. Корень проводит вертикальную границу при \texttt{alcohol} \(=10{,}85\) об.~\%. Остальные условия делят области родительских узлов вертикальными и горизонтальными отрезками. На рис.~\ref{fig:regions} заливка обозначает класс листа, а точки показывают объекты validation. Дерево с двумя признаками дало Macro F1 0,222 на validation.
+
+\labplot{.96\textwidth}{tree_regions}{Точные области листьев и пороги двухпризнакового дерева}{fig:regions}
+
+\clearpage
+\labsection{ЧАСТЬ 2. RANDOM FOREST}
+
+Для каждого дерева из \(n\) строк train выбираются \(n\) строк с возвращением. В каждом узле проверяются три случайных признака из 11. \texttt{predict\_proba} возвращает доли голосов, а \texttt{predict} выбирает класс с наибольшей долей. Голосование частично компенсирует расхождения между деревьями.
+
+\labexperiment{ЭКСПЕРИМЕНТ 4. КАК РАСТЁТ ЛЕС}
+
+Для леса с Gini и глубиной до 12 проверены префиксы из 1, 5, 10, 20, 40, 80, 120 и 160 деревьев. У всех префиксов общие первые деревья. Горизонтальные линии на верхнем графике рис.~\ref{fig:forest} показывают оценки одиночного дерева из эксперимента 1 на том же validation.
+
+На общем масштабе и рядом с пунктирными линиями точки validation Macro F1 при 20 и 160 деревьях трудно различить. Нижний график оставляет только validation леса и увеличивает этот участок шкалы. Macro F1 при 20 деревьях равен 0,24160, при 160 — 0,24228. Разница составляет 0,00068.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.88\textwidth]{figures/forest_growth.pdf}\par
+  \smallskip
+  \includegraphics[width=\textwidth]{figures/forest_validation.pdf}
+  \caption{Качество леса при росте числа деревьев. Сверху — общий вид, снизу — validation леса с увеличенным фрагментом Macro F1.}
+  \label{fig:forest}
+\end{figure}
+
+Validation Accuracy леса выросла с 0,434 при одном дереве до 0,552 при 160. Macro F1 после 20 деревьев колеблется. Его максимум на проверенной сетке достигнут при 160 деревьях, на границе диапазона. У одиночного дерева из эксперимента 1 Accuracy составляет 0,497, а Macro F1 — 0,239.
+
+\clearpage
+\labexperiment{ЭКСПЕРИМЕНТ 5. FEATURE IMPORTANCE}
+
+Важность по уменьшению неоднородности (MDI) начисляет признаку разбиения \(n_v\Delta I_v\) в узле \(v\) по формуле~\eqref{eq:gain}. Вклады суммируются по узлам каждого дерева, нормируются и усредняются по деревьям. В первых трёх позициях \texttt{alcohol} (11,67\%), \texttt{volatile acidity} (11,03\%) и \texttt{density} (9,72\%). Пороги по этим измерениям внесли наибольший вклад в уменьшение Gini. Коррелирующие признаки могут делить вклад, а большее число возможных порогов повышает шанс выбрать признак.
+
+\labplot{.75\textwidth}{forest_importance}{Важность признаков по взвешенному уменьшению неоднородности}{fig:importance}
+
+\subsubsection*{Бонус. Out-of-Bag evaluation}
+
+Для объекта суммируются голоса только деревьев, при обучении которых его строка отсутствовала в bootstrap. Вероятность пропуска строки одним деревом равна \((1-1/n)^n\approx 0{,}368\). При одном дереве OOB покрывает 901 строку из 2\,374 (38,0\%), при 20 — все строки. Для 160 деревьев OOB даёт Accuracy 0,550 и Macro F1 0,259, validation — 0,552 и 0,242. Сходная Accuracy сочетается с отличием Macro F1. Оценки используют разные объекты, и в OOB среднее число голосов на строку около 59 вместо 160.
+
+\labplot{.92\textwidth}{forest_oob}{Сравнение OOB с validation и покрытие строк train}{fig:oob}
+
+\clearpage
+\subsection*{Итоговая оценка классификации на test}
+\addcontentsline{toc}{subsection}{Итоговая оценка классификации на test}
+
+Первый ориентир — постоянный прогноз самого частого класса 6 из train. Сравнение на 797 строках test приведено в табл.~\ref{tab:class}. Лес выигрывает у дерева по доле верных ответов на 6,9 процентного пункта, а разница по Macro F1 составляет около 0,0006.
+
+\begin{table}[H]
+\centering
+\caption{Итоговые метрики классификации на test}
+\label{tab:class}
+\begin{tabular}{lrr}
+\toprule
+Модель & Accuracy & Macro F1\\
+\midrule
+Частый класс train & 0,4504 & 0,0887\\
+Дерево, Entropy, глубина 8 & 0,4831 & 0,2398\\
+Случайный лес, 160 деревьев & 0,5521 & 0,2405\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+На рис.~\ref{fig:matrix} показана матрица леса, выбранного по validation. По строкам указаны истинные классы, по столбцам — прогнозы. Цвет отражает долю внутри истинного класса, подписи — абсолютные числа. Для класса 6 верны 263 прогноза из 359. Для класса 8 все 27 примеров отнесены к классам 6 и 7. Единственный объект класса 9 отнесён к классу 7. Поэтому общий выигрыш по Accuracy лишь слабо отразился в средней метрике по классам.
+
+\labplot{.76\textwidth}{classification_confusion}{Матрица ошибок выбранного леса на test}{fig:matrix}
+
+\clearpage
+\labsection{ЧАСТЬ 3. GRADIENT BOOSTING — REGRESSION}
+
+В регрессионном дереве лист выдаёт среднюю прочность объектов узла. Это значение минимизирует средний квадрат отклонений от постоянного прогноза. В формуле~\eqref{eq:gain} используется \(I(S)=|S|^{-1}\sum_{i\in S}(y_i-\overline y_S)^2\), где \(\overline y_S\) — средний ответ в узле \(S\).
+
+\labexperiment{ЭКСПЕРИМЕНТ 6. КАК BOOSTING ИСПРАВЛЯЕТ ОШИБКУ}
+
+Ансамбль начинает со среднего ответа train \(F_0=\overline y_{\rm train}=34{,}706\) МПа. Для потерь \(\tfrac12(y_i-F(x_i))^2\) отрицательная производная по прогнозу равна остатку \(y_i-F(x_i)\). На стадии \(m\) дерево \(h_m\) аппроксимирует \(y_i-F_{m-1}(x_i)\). Новый прогноз равен
+\begin{equation}
+  F_m(x)=F_{m-1}(x)+\eta h_m(x),
+  \label{eq:boost}
+\end{equation}
+где \(\eta\) — \texttt{learning\_rate}. Глубина слабого дерева ограничена 3, в листе остаётся хотя бы 4 строки. Итерация добавляет одно дерево. Для каждого значения \(\eta\) измерены train и validation RMSE на стадиях 0–800.
+
+\labplot{\textwidth}{boosting_curves}{Кривые четырёх запусков бустинга на train и validation}{fig:boost}
+
+У постоянного прогноза validation RMSE равен 18,091 МПа. Первые деревья заметно снижают ошибку, а на поздних стадиях выигрыш уменьшается. Например, при \(\eta=0{,}20\) к 100 деревьям validation RMSE падает до 5,014 МПа, к 400 — до 4,273 МПа. После достигнутого минимума на validation ошибка может расти, хотя на train продолжает уменьшаться.
+
+\clearpage
+\labexperiment{ЭКСПЕРИМЕНТ 7. LEARNING RATE И N\_ESTIMATORS}
+
+Для каждого запуска выбран минимум validation RMSE среди всех целых стадий от 1 до 800. Карта на рис.~\ref{fig:grid} показывает контрольные точки и выбранную стадию 738. При умеренном \(\eta\) для сопоставимого уменьшения ошибки обычно требуется больше деревьев, поскольку в~\eqref{eq:boost} каждое обновление меньше.
+
+\labplot{\textwidth}{boosting_grid}{Совместное влияние шага и числа деревьев на validation RMSE}{fig:grid}
+
+\begin{table}[H]
+\centering
+\caption{Минимум validation RMSE для каждого запуска}
+\label{tab:boost}
+\begin{tabular}{rrrr}
+\toprule
+Шаг \(\eta\) & Число деревьев & Train RMSE, МПа & Validation RMSE, МПа\\
+\midrule
+0,02 & 800 & 3,115 & 5,221\\
+0,05 & 799 & 2,017 & 4,574\\
+0,10 & 800 & 1,332 & 4,206\\
+\textbf{0,20} & \textbf{738} & \textbf{0,852} & \textbf{4,157}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Из четырёх запусков наименьшая ошибка у ансамбля из 738 деревьев с шагом 0,20. К 800 деревьям train RMSE этого запуска снижается с 0,852 до 0,814 МПа, а validation RMSE повышается с 4,157 до 4,162 МПа. Поэтому для итогового сравнения зафиксирован префикс из 738 деревьев. Минимумы остальных запусков находятся на границе выбранного бюджета или рядом с ней. Вывод о лучшей паре параметров относится к проверенному диапазону.
+
+\clearpage
+\labexperiment{ЭКСПЕРИМЕНТ 8. ОДНО ДЕРЕВО VS BOOSTING}
+
+Для одиночного дерева та же сетка глубин дала минимум validation RMSE 7,275 МПа при глубине 8. Для бустинга зафиксированы настройки из табл.~\ref{tab:boost}. Оба метода проверены на тех же 201 строке test. Для ошибок \(e_i=y_i-\widehat y_i\) рассчитаны
+\[
+  \operatorname{MAE}=\frac1n\sum_i|e_i|,\qquad
+  \operatorname{RMSE}=\sqrt{\frac1n\sum_i e_i^2},\qquad
+  R^2=1-\frac{\sum_i e_i^2}{\sum_i(y_i-\overline y_{\rm test})^2}.
+\]
+\begin{table}[H]
+\centering
+\caption{Итоговые метрики регрессии на test}
+\label{tab:reg}
+\begin{tabular}{lrrr}
+\toprule
+Модель & MAE, МПа & RMSE, МПа & \(R^2\)\\
+\midrule
+Среднее train & 12,443 & 15,316 & \(-0{,}0030\)\\
+Дерево, глубина 8 & 6,650 & 10,064 & 0,5670\\
+Бустинг, \(\eta=0{,}20\), 738 деревьев & 2,792 & 4,452 & 0,9152\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Бустинг снизил test RMSE на 5,612 МПа, или на 55,8\% относительно дерева. На рис.~\ref{fig:scatter} его облако ближе к линии \(\widehat y=y\). Горизонтальные группы одиночного дерева возникают, когда один лист даёт разные по истинной прочности объектам одинаковый прогноз.
+
+\labplot{.84\textwidth}{regression_scatter}{Измеренная и предсказанная прочность на test}{fig:scatter}
+
+\labsection{Общий вывод}
+
+Одно дерево строит набор пороговых правил. Рост глубины улучшает подгонку train и может ухудшить перенос на validation. В случайном лесе независимо обученные деревья на разных bootstrap-выборках голосуют. На вине лес повысил долю верных прогнозов, а ошибки редких классов сохранились. В бустинге каждое дерево последовательно уточняет текущий прогноз по остаткам. На бетоне выбор шага и числа уточнений по validation дал заметное уменьшение тестовой ошибки.
+
+Код и воспроизводимый ноутбук доступны в \href{https://github.com/Axe-On-You/Artificial-intelligence-systems/tree/main/\%D0\%9B\%D0\%B0\%D0\%B1\%D0\%BE\%D1\%80\%D0\%B0\%D1\%82\%D0\%BE\%D1\%80\%D0\%BD\%D0\%B0\%D1\%8F\%204}{папке ЛР4 на GitHub}.
+
+\end{document}

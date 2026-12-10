@@ -1,0 +1,131 @@
+ЛАБОРАТОРНАЯ РАБОТА №4
+DECISION TREES / RANDOM FOREST / GRADIENT BOOSTING
+
+Курс: «Системы искусственного интеллекта»
+
+ОБЩИЕ ТРЕБОВАНИЯ
+
+Основные модели лабораторной необходимо реализовать самостоятельно.
+Готовые Decision Tree / Random Forest / Gradient Boosting из sklearn, XGBoost, LightGBM, CatBoost и аналогичные реализации использовать вместо своих моделей нельзя.
+
+Допускается использовать NumPy, Pandas, Matplotlib
+
+Цель работы — самостоятельно реализовать дерево решений и два принципиально разных ансамбля деревьев: bagging / Random Forest и Gradient Boosting, а затем экспериментально сравнить их поведение.
+
+
+ЧАСТЬ 1. DECISION TREE — CLASSIFICATION
+
+Датасет: Wine Quality — White Wine
+Target: quality
+Задача: multiclass classification.
+
+Нужно реализовать собственный DecisionTreeClassifierManual.
+
+Обязательно поддержать:
+- поиск лучшего split;
+- критерий Gini;
+- predict и predict_proba;
+- max_depth;
+- min_samples_split;
+- min_samples_leaf.
+
+Дополнительно сравнить Gini и Entropy.
+
+ЭКСПЕРИМЕНТ 1. ПЕРЕОБУЧЕНИЕ ДЕРЕВА
+
+Обучить деревья разной глубины.
+Показать на train и validation, как меняется качество при росте max_depth.
+По результатам определить области underfitting, нормального обучения и overfitting.
+
+ЭКСПЕРИМЕНТ 2. НУЖЕН ЛИ ДЕРЕВУ SCALING?
+
+Изменить масштаб одного из числовых признаков и повторить обучение дерева.
+Сравнить результат и объяснить наблюдаемое поведение.
+
+ЭКСПЕРИМЕНТ 3. ГЕОМЕТРИЯ ДЕРЕВА
+
+Выбрать два признака и построить 2D-визуализацию областей решений дерева.
+Показать границы split и объяснить их форму.
+
+
+ЧАСТЬ 2. RANDOM FOREST
+
+На основе собственного дерева реализовать RandomForestClassifierManual.
+
+В реализации должны присутствовать:
+- bootstrap;
+- случайный выбор подмножества признаков;
+- несколько деревьев;
+- aggregation предсказаний;
+- predict и predict_proba.
+
+ЭКСПЕРИМЕНТ 4. КАК РАСТЁТ ЛЕС
+
+Исследовать влияние n_estimators на качество Random Forest.
+Сравнить одно Decision Tree и Random Forest на одном split.
+
+ЭКСПЕРИМЕНТ 5. FEATURE IMPORTANCE
+
+Получить и визуализировать важность признаков для Random Forest.
+Выделить наиболее важные признаки и кратко интерпретировать результат.
+
+Бонус: реализовать Out-of-Bag evaluation и сравнить OOB-оценку с validation.
+
+
+ЧАСТЬ 3. GRADIENT BOOSTING — REGRESSION
+
+Датасет: Concrete Compressive Strength
+Target: Concrete compressive strength
+Задача: regression.
+
+Реализовать:
+- DecisionTreeRegressorManual;
+- GradientBoostingRegressorManual.
+
+Для regression tree использовать критерий на основе MSE.
+Gradient Boosting должен состоять из последовательности слабых деревьев, каждое из которых улучшает текущий ансамбль.
+
+ЭКСПЕРИМЕНТ 6. КАК BOOSTING ИСПРАВЛЯЕТ ОШИБКУ
+
+Отследить train и validation RMSE по мере добавления деревьев в ансамбль.
+Построить график и объяснить его.
+
+ЭКСПЕРИМЕНТ 7. LEARNING RATE И N_ESTIMATORS
+
+Исследовать совместное влияние learning_rate и n_estimators.
+Гиперпараметры подбирать только по validation.
+Результат представить графически или таблицей.
+
+ЭКСПЕРИМЕНТ 8. ОДНО ДЕРЕВО VS BOOSTING
+
+На одном split сравнить DecisionTreeRegressorManual и GradientBoostingRegressorManual.
+
+Метрики:
+- MAE;
+- RMSE;
+- R².
+
+
+ОБЯЗАТЕЛЬНЫЕ ГРАФИКИ
+
+1. Train / Validation качество дерева от max_depth.
+2. 2D decision regions дерева.
+3. Качество Random Forest от n_estimators.
+4. Feature Importance Random Forest.
+5. Confusion Matrix лучшей classification-модели.
+6. Train / Validation RMSE Gradient Boosting по итерациям.
+7. Сравнение learning_rate и n_estimators.
+8. y_true vs y_pred для regression.
+
+
+ЧТО НУЖНО СДАТЬ
+
+1. Полностью воспроизводимый notebook.
+2. Собственный DecisionTreeClassifierManual.
+3. Собственный RandomForestClassifierManual.
+4. Собственный DecisionTreeRegressorManual.
+5. Собственный GradientBoostingRegressorManual.
+6. Все обязательные эксперименты и графики.
+7. Итоговые метрики моделей.
+8. Краткие выводы по каждому эксперименту.
+9. Общий вывод: чем принципиально отличаются одно дерево, Random Forest и Gradient Boosting.
